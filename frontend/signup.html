@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sign Up</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <p class="eyebrow">New account</p>
+    <h2>Create access</h2>
+    <form id="signupForm" novalidate>
+        <div class="form-group">
+            <label for="name">Name</label>
+            <input type="text" id="name" placeholder="Jane Doe" required>
+        </div>
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="jane@example.com" required>
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+                <input type="password" id="password" placeholder="••••••••" required>
+                <button type="button" class="toggle-pw" id="togglePw">SHOW</button>
+            </div>
+            <div class="strength-meter"><div class="strength-fill" id="strengthFill"></div></div>
+            <div class="strength-label" id="strengthLabel">Enter a password</div>
+        </div>
+        <button type="submit" id="submitBtn">Sign Up</button>
+        <p id="message" class="message"></p>
+    </form>
+    <p class="switch-link">Already have an account? <a href="login.html">Login</a></p>
+</div>
+
+<script>
+    const form = document.getElementById('signupForm');
+    const message = document.getElementById('message');
+    const submitBtn = document.getElementById('submitBtn');
+    const pwInput = document.getElementById('password');
+    const togglePw = document.getElementById('togglePw');
+    const strengthFill = document.getElementById('strengthFill');
+    const strengthLabel = document.getElementById('strengthLabel');
+
+    togglePw.addEventListener('click', () => {
+        const isPassword = pwInput.type === 'password';
+        pwInput.type = isPassword ? 'text' : 'password';
+        togglePw.textContent = isPassword ? 'HIDE' : 'SHOW';
+    });
+
+    pwInput.addEventListener('input', () => {
+        const val = pwInput.value;
+        let score = 0;
+        if (val.length >= 6) score++;
+        if (val.length >= 10) score++;
+        if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++;
+        if (/[^A-Za-z0-9]/.test(val)) score++;
+
+        const levels = [
+            { width: '0%',   color: '#232733', label: 'Enter a password' },
+            { width: '20%',  color: '#ff5d6c', label: 'Very weak' },
+            { width: '40%',  color: '#ff5d6c', label: 'Weak' },
+            { width: '60%',  color: '#f5a623', label: 'Okay' },
+            { width: '80%',  color: '#2dd4bf', label: 'Strong' },
+            { width: '100%', color: '#2dd4bf', label: 'Very strong' }
+        ];
+
+        const lvl = val.length === 0 ? levels[0] : levels[Math.min(score, 5)];
+        strengthFill.style.width = lvl.width;
+        strengthFill.style.background = lvl.color;
+        strengthLabel.textContent = lvl.label;
+    });
+
+    function flagError(input) {
+        input.classList.add('error-field');
+        setTimeout(() => input.classList.remove('error-field'), 400);
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const name = document.getElementById('name').value;
+        const email = document.getElementById('email').value;
+        const password = pwInput.value;
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner"></span>Creating...';
+        message.textContent = '';
+
+        try {
+            const res = await fetch('/pages/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, password })
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                message.textContent = "Account created. Redirecting to login...";
+                message.className = "message success";
+                setTimeout(() => window.location.href = "login.html", 1100);
+            } else {
+                message.textContent = data.message || "Signup failed";
+                message.className = "message error";
+                flagError(pwInput);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Sign Up';
+            }
+        } catch (err) {
+            message.textContent = "Server error. Is the backend running?";
+            message.className = "message error";
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign Up';
+        }
+    });
+</script>
+
+</body>
+</html>

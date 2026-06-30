@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container welcome-box">
+    <p class="eyebrow">Session</p>
+    <h2 id="welcomeText">Welcome!</h2>
+    <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Checking...</span></span>
+    <br>
+    <button class="logout-btn" id="logoutBtn" style="margin-top:24px;">Logout</button>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    const name = localStorage.getItem('name');
+    const welcomeText = document.getElementById('welcomeText');
+    const statusPill = document.getElementById('statusPill');
+    const statusText = document.getElementById('statusText');
+
+    if (!token) {
+        window.location.href = "login.html";
+    } else {
+        welcomeText.textContent = `Welcome, ${name || 'User'}`;
+
+        fetch('/pages/profile', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.user) {
+                statusPill.classList.add('ok');
+                statusText.textContent = "Token verified";
+            } else {
+                statusPill.classList.add('bad');
+                statusText.textContent = "Session invalid";
+            }
+        })
+        .catch(() => {
+            statusPill.classList.add('bad');
+            statusText.textContent = "Could not verify";
+        });
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('name');
+        window.location.href = "login.html";
+    });
+</script>
+
+</body>
+</html>

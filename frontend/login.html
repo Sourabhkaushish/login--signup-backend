@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Login</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <p class="eyebrow">Welcome back</p>
+    <h2>Login</h2>
+    <form id="loginForm" novalidate>
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="jane@example.com" required>
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+                <input type="password" id="password" placeholder="••••••••" required>
+                <button type="button" class="toggle-pw" id="togglePw">SHOW</button>
+            </div>
+        </div>
+        <button type="submit" id="submitBtn">Login</button>
+        <p id="message" class="message"></p>
+    </form>
+    <p class="switch-link">Don't have an account? <a href="signup.html">Sign Up</a></p>
+</div>
+
+<script>
+    const form = document.getElementById('loginForm');
+    const message = document.getElementById('message');
+    const submitBtn = document.getElementById('submitBtn');
+    const pwInput = document.getElementById('password');
+    const togglePw = document.getElementById('togglePw');
+
+    togglePw.addEventListener('click', () => {
+        const isPassword = pwInput.type === 'password';
+        pwInput.type = isPassword ? 'text' : 'password';
+        togglePw.textContent = isPassword ? 'HIDE' : 'SHOW';
+    });
+
+    function flagError(input) {
+        input.classList.add('error-field');
+        setTimeout(() => input.classList.remove('error-field'), 400);
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const email = document.getElementById('email').value;
+        const password = pwInput.value;
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner"></span>Logging in...';
+        message.textContent = '';
+
+        try {
+            const res = await fetch('/pages/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('name', data.name);
+                message.textContent = "Login successful. Redirecting...";
+                message.className = "message success";
+                setTimeout(() => window.location.href = "dashboard.html", 700);
+            } else {
+                message.textContent = data.message || "Login failed";
+                message.className = "message error";
+                flagError(pwInput);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login';
+            }
+        } catch (err) {
+            message.textContent = "Server error. Is the backend running?";
+            message.className = "message error";
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Login';
+        }
+    });
+</script>
+
+</body>
+</html>
